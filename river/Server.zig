@@ -440,12 +440,16 @@ fn handleNewXwaylandSurface(_: *wl.Listener(*wlr.XwaylandSurface), xsurface: *wl
 }
 
 fn handleRequestActivate(
-    _: *wl.Listener(*wlr.XdgActivationV1.event.RequestActivate),
+    listener: *wl.Listener(*wlr.XdgActivationV1.event.RequestActivate),
     event: *wlr.XdgActivationV1.event.RequestActivate,
 ) void {
     const node_data = SceneNodeData.fromSurface(event.surface) orelse return;
     switch (node_data.data) {
-        .window => |_| {}, // TODO support xdg-activation with a rwm extension protocol
+        .window => |window| {
+            window.wm_scheduled.activation_requested = true;
+            const srv: *Server = @fieldParentPtr("request_activate", listener);
+            srv.wm.dirtyWindowing();
+        },
         else => |tag| {
             log.info("ignoring xdg-activation-v1 activate request of {s} surface", .{@tagName(tag)});
         },

@@ -194,6 +194,7 @@ wm_scheduled: struct {
         unmaximize,
     } = .no_request,
     minimize_requested: bool = false,
+    activation_requested: bool = false,
     dirty_app_id: bool = false,
     dirty_title: bool = false,
     pointer_move_requested: ?*Seat = null,
@@ -444,6 +445,11 @@ pub fn manageStart(window: *Window) void {
                 window_v1.sendMinimizeRequested();
             }
             scheduled.minimize_requested = false;
+            if (scheduled.activation_requested) {
+                if (window_v1.getVersion() >= 4)
+                    window_v1.sendActivationRequested();
+            }
+            scheduled.activation_requested = false;
 
             if (window.getParent()) |parent| {
                 if (sent.parent == null or sent.parent.?.get() != parent) {
